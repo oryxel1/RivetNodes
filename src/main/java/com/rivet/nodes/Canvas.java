@@ -4,7 +4,6 @@ import com.rivet.nodes.component.NodeComponent;
 import com.rivet.nodes.component.PinComponent;
 import com.rivet.nodes.utils.Pair;
 import com.rivet.nodes.utils.ScrollByDragContainer;
-import it.unimi.dsi.fastutil.longs.Long2ObjectArrayMap;
 import lombok.experimental.Accessors;
 import net.lenni0451.commons.color.Color;
 import net.lenni0451.rivet.backend.render.Renderer;
@@ -12,8 +11,12 @@ import net.lenni0451.rivet.component.Component;
 import net.lenni0451.rivet.component.container.Container;
 import net.lenni0451.rivet.layout.absolute.AbsoluteLayout;
 import net.lenni0451.rivet.layout.absolute.AbsoluteOptions;
+import net.lenni0451.rivet.math.Point;
 import net.lenni0451.rivet.math.Rectangle;
 import net.lenni0451.rivet.math.Size;
+
+import java.util.HashSet;
+import java.util.Set;
 
 @Accessors(fluent = true)
 public class Canvas extends ScrollByDragContainer {
@@ -34,12 +37,12 @@ public class Canvas extends ScrollByDragContainer {
     public void disconnect(NodeComponent nodeA, NodeComponent nodeB, int idA, int idB) {
         PinComponent<?> pinA = nodeA.lookupPinById(idA);
         PinComponent<?> pinB = nodeB.lookupPinById(idB);
-        if (pinA == null || pinB == null || pinA.connectedPin().left() != pinB || pinB.connectedPin().left() != pinA) {
+        if (pinA == null || pinB == null) {
             return;
         }
 
-        pinA.connectedPin(null);
-        pinB.connectedPin(null);
+        pinA.connectedPins().remove(idB);
+        pinB.connectedPins().remove(idA);
     }
 
     public void connect(NodeComponent nodeA, NodeComponent nodeB, int idA, int idB) {
@@ -49,13 +52,29 @@ public class Canvas extends ScrollByDragContainer {
             return;
         }
 
-        // 2 input pins cannot connect to each other.
-        if (pinA.result() instanceof PinComponent.InputPinResult<?> && pinB.result() instanceof PinComponent.InputPinResult<?>) {
-            return;
+        PinComponent<?> input = null, output = null;
+        if (pinA.result() instanceof PinComponent.InputPinResult<?>) {
+            input = pinA;
+            output = pinB;
+        }
+        if (pinB.result() instanceof PinComponent.InputPinResult<?>) {
+            if (input == null) {
+                input = pinB;
+                output = pinA;
+            } else {
+                return; // 2 input pins cannot connect to each other.
+            }
         }
 
-        pinA.connectedPin(new Pair<>(pinB, nodeB));
-        pinB.connectedPin(new Pair<>(pinA, nodeA));
+        if (input == null) {
+            return; // 2 output pins cannot connect to each other.
+        }
+
+        input.connectedPins().clear();
+        input.connectedPins().put(output.id(), new Pair<>(output, output == pinA ? nodeA : nodeB));
+        ((PinComponent.InputPinResult<?>)input.result()).clear();
+
+        output.connectedPins().put(input.id(), new Pair<>(input, input == pinA ? nodeA : nodeB));
     }
 
     @Override
@@ -78,19 +97,34 @@ public class Canvas extends ScrollByDragContainer {
         }
 
         super.renderInternal(renderer, size, visibleArea);
-    }
 
-    public NodeComponent lookupByName(String name) {
-        for (Component component : this.children()) {
+        Rectangle absoluteBounds = this.absoluteBounds();
+        Set<Integer> drawnPins = new HashSet<>();
+        for (Component component : container.children()) {
             if (!(component instanceof NodeComponent node)) {
                 continue;
             }
 
-            if (node.name().equals(name)) {
-                return node;
+            for (PinComponent<?> pin : node.pins()) {
+                if (pin.connectedPins().isEmpty()) {
+                    continue;
+                }
+
+                for (Pair<PinComponent<?>, NodeComponent> other : pin.connectedPins().values()) {
+                    int id = (pin.id() + "-" + other.left().id()).hashCode();
+                    if (!drawnPins.add(id)) {
+                        continue;
+                    }
+
+                    Rectangle pinBounds = pin.absoluteBounds().add(-absoluteBounds.x(), -absoluteBounds.y());
+                    Rectangle otherPinBounds = other.left().absoluteBounds().add(-absoluteBounds.x(), -absoluteBounds.y());
+
+                    renderer.polyLine(new Point[]{
+                            new Point(pinBounds.x() + (pin.size() / 2f), pinBounds.y()  + (pin.size() / 2f)),
+                            new Point(otherPinBounds.x() + (other.left().size() / 2f), otherPinBounds.y() + (other.left().size() / 2f))
+                    }, 2, Color.WHITE);
+                }
             }
         }
-
-        return null;
     }
 }

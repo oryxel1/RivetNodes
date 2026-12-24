@@ -14,6 +14,9 @@ import net.lenni0451.rivet.component.impl.SolidColor;
 import net.lenni0451.rivet.layout.list.VerticalListLayout;
 import net.lenni0451.rivet.math.Padding;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Accessors(fluent = true)
 @Getter
 public class NodeComponent extends DecoratedContainer {
@@ -28,6 +31,27 @@ public class NodeComponent extends DecoratedContainer {
 
         this.canvas = canvas;
         this.name = name;
+    }
+
+    public List<PinComponent<?>> pins() {
+        return pins(this);
+    }
+
+    private List<PinComponent<?>> pins(ParentContainer parent) {
+        List<PinComponent<?>> list = new ArrayList<>();
+
+        for (Component component : parent.children()) {
+            if (component instanceof ParentContainer other) {
+                list.addAll(pins(other));
+            }
+
+            if (!(component instanceof PinComponent<?> pin)) {
+                continue;
+            }
+            list.add(pin);
+        }
+
+        return list;
     }
 
     public PinComponent<?> lookupPinById(int id) {

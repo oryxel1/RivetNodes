@@ -10,6 +10,7 @@ import net.lenni0451.rivet.backend.thingl.SDLApplication;
 import net.lenni0451.rivet.component.container.Button;
 import net.lenni0451.rivet.component.impl.Label;
 import net.lenni0451.rivet.component.impl.SolidColor;
+import net.lenni0451.rivet.component.impl.slider.Slider;
 import net.lenni0451.rivet.math.Rectangle;
 import net.lenni0451.rivet.math.Size;
 
@@ -31,12 +32,15 @@ public class SimpleTest extends SDLApplication {
         rivet.root().add(canvas);
 
         final NodeComponent nodeA = new NodeComponent(canvas, "Node A");
-        nodeA.container().add(new PinComponent<>(1, 5f, (pin, node) -> 1f));
+        Slider slider = new Slider(1, 100, 10);
+        nodeA.container().add(slider);
+
+        nodeA.container().add(new PinComponent<>(1, 5d, (pin, node) -> slider.value().get()));
 
         canvas.add(nodeA);
 
         final NodeComponent nodeB = new NodeComponent(canvas, "Node B");
-        PinComponent<Float> input = new PinComponent<>(1, 5f, new PinComponent.InputPinResult<>());
+        PinComponent<Double> input = new PinComponent<>(1, 5d, new PinComponent.InputPinResult<>());
         nodeB.container().add(input);
 
         nodeB.container().add(new Label("Test: ") {
@@ -47,8 +51,7 @@ public class SimpleTest extends SDLApplication {
             }
         });
 
-        canvas.add(nodeB, 100, 0);
-
+        canvas.add(nodeB, 100, 100);
         canvas.add(new Button("Test", c -> canvas.connect(nodeA, nodeB, 1, 1)), 200, 200);
     }
 }
