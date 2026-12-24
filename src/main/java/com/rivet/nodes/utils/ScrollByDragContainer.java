@@ -48,18 +48,15 @@ public class ScrollByDragContainer extends ParentContainer {
 
     @Override
     protected void renderInternal(final Renderer renderer, final Size size, final Rectangle visibleArea) {
-        float scrollX = this.scrollX.get();
-        float scrollY = this.scrollY.get();
-        renderer.scissor(0, 0, size.width(), size.height(), () -> {
-            renderer.translate(-scrollX, -scrollY, () -> {
-                Rectangle childVisibleArea = visibleArea.intersection(new Rectangle(0, 0, size.width(), size.height()));
-                this.child.render(
-                        renderer,
-                        this.childSize,
-                        net.lenni0451.rivet.utils.MathUtils.relativizeVisibleArea(childVisibleArea, -scrollX, -scrollY, this.childSize)
-                );
-            });
-        });
+        float scrollX = this.scrollX.get(), scrollY = this.scrollY.get();
+        renderer.scissor(0, 0, size.width(), size.height(), () -> renderer.translate(-scrollX, -scrollY, () -> {
+            Rectangle childVisibleArea = visibleArea.intersection(new Rectangle(0, 0, size.width(), size.height()));
+            this.child.render(
+                    renderer,
+                    this.childSize,
+                    net.lenni0451.rivet.utils.MathUtils.relativizeVisibleArea(childVisibleArea, -scrollX, -scrollY, this.childSize)
+            );
+        }));
     }
 
     @Override
@@ -89,6 +86,7 @@ public class ScrollByDragContainer extends ParentContainer {
         this.childSize = childSize;
     }
 
+    private boolean mouseDown;
     private float prevX = Float.MAX_VALUE, prevY = Float.MAX_VALUE;
     @Override
     protected boolean onMouseMoveInternal(MouseMoveEvent event, Size size) {
@@ -96,7 +94,7 @@ public class ScrollByDragContainer extends ParentContainer {
         if (prevX == event.x() && prevY == event.y()) {
             return super.onMouseMoveInternal(event, size);
         }
-        if (event.isHeld(MouseButton.LEFT) && prevX != Float.MAX_VALUE && prevY != Float.MAX_VALUE) {
+        if (event.isHeld(MouseButton.LEFT) && mouseDown && prevX != Float.MAX_VALUE && prevY != Float.MAX_VALUE) {
             scrollY.set(scrollY.get() - event.y() + prevY);
             scrollX.set(scrollX.get() - event.x() + prevX);
         }
@@ -109,7 +107,8 @@ public class ScrollByDragContainer extends ParentContainer {
 
     @Override
     protected boolean onMouseDownInternal(MouseButtonEvent event, Size size) {
-        return !super.onMouseDownInternal(event, size);// We need the mouse down input for the dragging implementation.
+        mouseDown = event.heldButtons().contains(MouseButton.LEFT) && !super.onMouseDownInternal(event, size);
+        return true; // We need the mouse down input for the dragging implementation.
     }
 
     @Override
