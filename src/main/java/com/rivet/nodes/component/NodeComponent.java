@@ -100,7 +100,7 @@ public class NodeComponent extends DecoratedContainer {
         protected boolean onMouseDownInternal(MouseButtonEvent event, Size size) {
             boolean value = super.onMouseDownInternal(event, size);
             if (!value) {
-                if (component.canvas.draggingObject() == null) {
+                if (component.canvas.draggingObject() == null && component.canvas.draggingPin() == null) {
                     component.canvas.draggingObject(component);
                 }
                 return false;

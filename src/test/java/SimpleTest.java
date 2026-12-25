@@ -35,12 +35,12 @@ public class SimpleTest extends SDLApplication {
         Slider slider = new Slider(1, 100, 10);
         nodeA.container().add(slider);
 
-        nodeA.container().add(new PinComponent<>(1, 5d, (pin, node) -> slider.value().get()));
+        nodeA.container().add(new PinComponent<>(nodeA, 1, 5d, (pin, node) -> slider.value().get()));
 
         canvas.add(nodeA);
 
         final NodeComponent nodeB = new NodeComponent(canvas, "Node B");
-        PinComponent<Double> input = new PinComponent<>(1, 5d, new PinComponent.InputPinResult<>());
+        PinComponent<Double> input = new PinComponent<>(nodeB, 2, 5d, new PinComponent.InputPinResult<>());
         nodeB.container().add(input);
 
         nodeB.container().add(new Label("Test: ") {

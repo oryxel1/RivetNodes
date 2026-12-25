@@ -80,6 +80,7 @@ public class ScrollByDragContainer extends ParentContainer {
     }
 
     protected boolean mouseDown;
+    protected boolean skipScroll;
     protected float prevX = Float.MAX_VALUE, prevY = Float.MAX_VALUE;
     @Override
     protected boolean onMouseMoveInternal(MouseMoveEvent event, Size size) {
@@ -87,10 +88,11 @@ public class ScrollByDragContainer extends ParentContainer {
         if (prevX == event.x() && prevY == event.y()) {
             return super.onMouseMoveInternal(event, size);
         }
-        if (event.isHeld(MouseButton.LEFT) && mouseDown && prevX != Float.MAX_VALUE && prevY != Float.MAX_VALUE) {
+        if (event.isHeld(MouseButton.LEFT) && mouseDown && prevX != Float.MAX_VALUE && prevY != Float.MAX_VALUE && !skipScroll) {
             scrollY.set(scrollY.get() - event.y() + prevY);
             scrollX.set(scrollX.get() - event.x() + prevX);
         }
+        skipScroll = false;
 
         prevX = event.x();
         prevY = event.y();

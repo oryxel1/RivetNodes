@@ -1,6 +1,5 @@
 package com.rivet.nodes.component;
 
-import com.rivet.nodes.utils.Pair;
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +8,9 @@ import lombok.experimental.Accessors;
 import net.lenni0451.commons.color.Color;
 import net.lenni0451.rivet.backend.render.Renderer;
 import net.lenni0451.rivet.component.Component;
+import net.lenni0451.rivet.input.keyboard.ModifierKey;
+import net.lenni0451.rivet.input.mouse.MouseButton;
+import net.lenni0451.rivet.input.mouse.MouseButtonEvent;
 import net.lenni0451.rivet.math.Rectangle;
 import net.lenni0451.rivet.math.Size;
 
@@ -17,11 +19,13 @@ import net.lenni0451.rivet.math.Size;
 @Getter
 @Setter
 public class PinComponent<T> extends Component {
+    private final NodeComponent node;
+
     private final int id;
     private final T defaultValue;
 
     // 1 pin can connect to multiple pins, however this won't apply to input pin.
-    private Int2ObjectArrayMap<Pair<PinComponent<?>, NodeComponent>> connectedPins = new Int2ObjectArrayMap<>();
+    private Int2ObjectArrayMap<PinComponent<?>> connectedPins = new Int2ObjectArrayMap<>();
 
     private final Result<T> result;
 
@@ -53,6 +57,22 @@ public class PinComponent<T> extends Component {
     }
 
     @Override
+    protected boolean onMouseDownInternal(MouseButtonEvent event, Size size) {
+        if (event.heldButtons().contains(MouseButton.LEFT)) {
+            if (event.modifiers().contains(ModifierKey.ALT)) {
+                connectedPins.values().forEach(pin -> pin.connectedPins.remove(id));
+                connectedPins.clear();
+            } else {
+                if (node.canvas().draggingPin() == null) {
+                    node.canvas().draggingPin(this);
+                }
+            }
+        }
+
+        return super.onMouseDownInternal(event, size);
+    }
+
+    @Override
     protected Size idealSizeInternal(Size constraints) {
         return new Size(size, size);
     }
@@ -68,10 +88,10 @@ public class PinComponent<T> extends Component {
     @RequiredArgsConstructor
     @SuppressWarnings("ALL")
     public static class InputPinResult<T> implements Result<T> {
-        private Pair<PinComponent<?>, NodeComponent> pair;
+        private PinComponent<?> otherPin;
 
         public void clear() {
-            pair = null;
+            otherPin = null;
         }
 
         @Override
@@ -80,11 +100,11 @@ public class PinComponent<T> extends Component {
                 return (T) pin.defaultValue;
             }
 
-            if (pair == null) {
-                pair = pin.connectedPins.values().stream().toList().getFirst();
+            if (otherPin == null) {
+                otherPin = pin.connectedPins.values().stream().toList().getFirst();
             }
 
-            return (T) pair.left().result().compile(pair.left(), pair.right());
+            return (T) otherPin.result().compile(otherPin, otherPin.node);
         }
     }
 }

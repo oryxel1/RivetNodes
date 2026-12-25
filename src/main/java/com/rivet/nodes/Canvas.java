@@ -31,6 +31,10 @@ public class Canvas extends ScrollByDragContainer {
     @Setter
     private Component draggingObject;
 
+    @Getter
+    @Setter
+    private PinComponent<?> draggingPin;
+
     public Canvas() {
         super(container = new Container(AbsoluteLayout.INSTANCE));
     }
@@ -55,8 +59,10 @@ public class Canvas extends ScrollByDragContainer {
     }
 
     public void connect(NodeComponent nodeA, NodeComponent nodeB, int idA, int idB) {
-        PinComponent<?> pinA = nodeA.lookupPinById(idA);
-        PinComponent<?> pinB = nodeB.lookupPinById(idB);
+        connect(nodeA, nodeB, nodeA.lookupPinById(idA), nodeB.lookupPinById(idB));
+    }
+
+    public void connect(NodeComponent nodeA, NodeComponent nodeB, PinComponent<?> pinA, PinComponent<?> pinB) {
         if (pinA == null || pinB == null) {
             return;
         }
@@ -80,15 +86,20 @@ public class Canvas extends ScrollByDragContainer {
         }
 
         input.connectedPins().clear();
-        input.connectedPins().put(output.id(), new Pair<>(output, output == pinA ? nodeA : nodeB));
+        input.connectedPins().put(output.id(), output);
         ((PinComponent.InputPinResult<?>)input.result()).clear();
 
-        output.connectedPins().put(input.id(), new Pair<>(input, input == pinA ? nodeA : nodeB));
+        output.connectedPins().put(input.id(), input);
     }
 
     @Override
     protected boolean onMouseMoveInternal(MouseMoveEvent event, Size size) {
         if (prevX == event.x() && prevY == event.y()) {
+            return super.onMouseMoveInternal(event, size);
+        }
+
+        if (draggingPin != null) {
+            skipScroll = true;
             return super.onMouseMoveInternal(event, size);
         }
 
@@ -109,6 +120,7 @@ public class Canvas extends ScrollByDragContainer {
     protected boolean onMouseUpInternal(MouseButtonEvent event, Size size) {
         if (event.heldButtons().contains(MouseButton.LEFT)) {
             draggingObject = null;
+            draggingPin = null;
         }
 
         return super.onMouseUpInternal(event, size);
@@ -147,21 +159,34 @@ public class Canvas extends ScrollByDragContainer {
                     continue;
                 }
 
-                for (Pair<PinComponent<?>, NodeComponent> other : pin.connectedPins().values()) {
-                    int id = (pin.id() + "-" + other.left().id()).hashCode();
+                for (PinComponent<?> other : pin.connectedPins().values()) {
+                    int id = (pin.id() + "-" + other.id()).hashCode();
                     if (!drawnPins.add(id)) {
                         continue;
                     }
 
                     Rectangle pinBounds = pin.absoluteBounds().add(-absoluteBounds.x(), -absoluteBounds.y());
-                    Rectangle otherPinBounds = other.left().absoluteBounds().add(-absoluteBounds.x(), -absoluteBounds.y());
+                    Rectangle otherPinBounds = other.absoluteBounds().add(-absoluteBounds.x(), -absoluteBounds.y());
 
                     renderer.polyLine(new Point[]{
                             new Point(pinBounds.x() + (pin.size() / 2f), pinBounds.y()  + (pin.size() / 2f)),
-                            new Point(otherPinBounds.x() + (other.left().size() / 2f), otherPinBounds.y() + (other.left().size() / 2f))
+                            new Point(otherPinBounds.x() + (other.size() / 2f), otherPinBounds.y() + (other.size() / 2f))
                     }, 2, Color.WHITE);
                 }
             }
         }
+
+        if (draggingPin != null) {
+            Rectangle pinBounds = draggingPin.absoluteBounds().add(-absoluteBounds.x(), -absoluteBounds.y());
+
+            renderer.polyLine(new Point[]{
+                    new Point(pinBounds.x() + (draggingPin.size() / 2f), pinBounds.y()  + (draggingPin.size() / 2f)),
+                    new Point(prevX, prevY)
+            }, 2, Color.WHITE);
+        }
+    }
+
+    private void renderPinLine(PinComponent<?> pin, float x) {
+
     }
 }
