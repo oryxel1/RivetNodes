@@ -123,7 +123,9 @@ public class Canvas extends ScrollByDragContainer {
             draggingPin = null;
         }
 
-        return super.onMouseUpInternal(event, size);
+        super.onMouseUpInternal(event, size);
+        mouseHandler().clear();
+        return true;
     }
 
     @Override

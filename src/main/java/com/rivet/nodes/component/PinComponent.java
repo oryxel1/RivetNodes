@@ -50,9 +50,9 @@ public class PinComponent<T> extends Component {
 
         switch (shape) {
             case Circle -> {
-                renderer.fillCircle(0, 0, this.size, connected ? pinColor : innnerPinColor);
+                renderer.fillCircle(this.size / 2f, this.size / 2f, this.size / 2f, connected ? pinColor : innnerPinColor);
                 if (!connected) {
-                    renderer.outlineCircle(0, 0, this.size, lineWidth, pinColor);
+                    renderer.outlineCircle(this.size / 2f, this.size / 2f, this.size / 2f, lineWidth, pinColor);
                 }
             }
             case Rectangle -> {

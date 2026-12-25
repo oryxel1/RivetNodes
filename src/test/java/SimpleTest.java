@@ -66,6 +66,12 @@ public class SimpleTest extends SDLApplication {
                 }
             });
 
+            nodeC.container().add(new Label("This should now output input+5"));
+
+            PinComponent<?> pinC = new PinComponent<>(nodeC, 4, 5d, (pin, node) -> input1.result().compile(input1, nodeC) + 5);
+            pinC.shape(PinComponent.Shape.Circle);
+            nodeC.container().add(pinC);
+
             canvas.add(nodeC, 300, 300);
         }
     }
