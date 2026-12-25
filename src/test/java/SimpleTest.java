@@ -52,6 +52,21 @@ public class SimpleTest extends SDLApplication {
         });
 
         canvas.add(nodeB, 100, 100);
-        canvas.add(new Button("Test", c -> canvas.connect(nodeA, nodeB, 1, 1)), 200, 200);
+
+        {
+            final NodeComponent nodeC = new NodeComponent(canvas, "Node B");
+            PinComponent<Double> input1 = new PinComponent<>(nodeC, 3, 5d, new PinComponent.InputPinResult<>());
+            nodeC.container().add(input1);
+
+            nodeC.container().add(new Label("node c: ") {
+                @Override
+                protected void renderInternal(Renderer renderer, Size size, Rectangle visibleArea) {
+                    text("node c: " + input1.result().compile(input1, nodeC));
+                    super.renderInternal(renderer, size, visibleArea);
+                }
+            });
+
+            canvas.add(nodeC, 300, 300);
+        }
     }
 }

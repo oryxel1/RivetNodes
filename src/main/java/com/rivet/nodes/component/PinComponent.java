@@ -8,6 +8,7 @@ import lombok.experimental.Accessors;
 import net.lenni0451.commons.color.Color;
 import net.lenni0451.rivet.backend.render.Renderer;
 import net.lenni0451.rivet.component.Component;
+import net.lenni0451.rivet.dragdrop.DropEvent;
 import net.lenni0451.rivet.input.keyboard.ModifierKey;
 import net.lenni0451.rivet.input.mouse.MouseButton;
 import net.lenni0451.rivet.input.mouse.MouseButtonEvent;
@@ -19,6 +20,13 @@ import net.lenni0451.rivet.math.Size;
 @Getter
 @Setter
 public class PinComponent<T> extends Component {
+    private static final Component DUMMY_COMPONENT = new Component() {
+        @Override
+        protected Size idealSizeInternal(Size constraints) {
+            return Size.EMPTY;
+        }
+    };
+
     private final NodeComponent node;
 
     private final int id;
@@ -57,7 +65,24 @@ public class PinComponent<T> extends Component {
     }
 
     @Override
+    protected boolean onDropInternal(DropEvent event, Size size) {
+        if (event.dragData().isEmpty()) {
+            return false;
+        }
+        Object object = event.dragData().getFirst();
+        if (!(object instanceof PinComponent<?> pin) || pin.id == this.id) {
+            return false;
+        }
+
+        node.canvas().connect(this, pin);
+
+        return true;
+    }
+
+    @Override
     protected boolean onMouseDownInternal(MouseButtonEvent event, Size size) {
+        boolean result = super.onMouseDownInternal(event, size);
+
         if (event.heldButtons().contains(MouseButton.LEFT)) {
             if (event.modifiers().contains(ModifierKey.ALT)) {
                 connectedPins.values().forEach(pin -> pin.connectedPins.remove(id));
@@ -65,11 +90,12 @@ public class PinComponent<T> extends Component {
             } else {
                 if (node.canvas().draggingPin() == null) {
                     node.canvas().draggingPin(this);
+                    this.rivet().dragAndDropManager().startDrag(this, DUMMY_COMPONENT);
                 }
             }
         }
 
-        return super.onMouseDownInternal(event, size);
+        return result;
     }
 
     @Override

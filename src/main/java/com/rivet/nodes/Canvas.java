@@ -59,10 +59,10 @@ public class Canvas extends ScrollByDragContainer {
     }
 
     public void connect(NodeComponent nodeA, NodeComponent nodeB, int idA, int idB) {
-        connect(nodeA, nodeB, nodeA.lookupPinById(idA), nodeB.lookupPinById(idB));
+        connect(nodeA.lookupPinById(idA), nodeB.lookupPinById(idB));
     }
 
-    public void connect(NodeComponent nodeA, NodeComponent nodeB, PinComponent<?> pinA, PinComponent<?> pinB) {
+    public void connect(PinComponent<?> pinA, PinComponent<?> pinB) {
         if (pinA == null || pinB == null) {
             return;
         }

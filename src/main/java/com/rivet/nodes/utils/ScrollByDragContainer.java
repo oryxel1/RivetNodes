@@ -42,7 +42,7 @@ public class ScrollByDragContainer extends ParentContainer {
     }
 
     @Override
-    protected ContainerMouseHandler<?> mouseHandler() {
+    public ContainerMouseHandler<?> mouseHandler() {
         return this.mouseHandler;
     }
 
