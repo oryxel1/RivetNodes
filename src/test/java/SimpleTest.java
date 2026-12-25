@@ -21,7 +21,7 @@ public class SimpleTest extends SDLApplication {
 
     @Override
     public Font createFont(final AssetLoader assetLoader) throws Exception {
-        return assetLoader.loadFont(40, SimpleTest.class.getResourceAsStream("/NotoSans-Regular.ttf")).derive(40);
+        return assetLoader.loadFont(40, SimpleTest.class.getResourceAsStream("/NotoSans-Regular.ttf")).derive(20);
     }
 
     @Override

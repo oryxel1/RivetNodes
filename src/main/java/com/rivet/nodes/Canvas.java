@@ -109,7 +109,7 @@ public class Canvas extends ScrollByDragContainer {
 
         final Rectangle bounds = draggingObject.relativeBounds();
         draggingObject.layoutOptions(AbsoluteOptions.EMPTY.at(bounds.x() + (event.x() - prevX), bounds.y() + (event.y() - prevY)));
-        draggingObject.invalidateLayout();
+        draggingObject.invalidateLayoutTree();
 
         prevX = event.x();
         prevY = event.y();
