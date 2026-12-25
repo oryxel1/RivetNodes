@@ -4,11 +4,16 @@ import com.rivet.nodes.component.NodeComponent;
 import com.rivet.nodes.component.PinComponent;
 import com.rivet.nodes.utils.Pair;
 import com.rivet.nodes.utils.ScrollByDragContainer;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.experimental.Accessors;
 import net.lenni0451.commons.color.Color;
 import net.lenni0451.rivet.backend.render.Renderer;
 import net.lenni0451.rivet.component.Component;
 import net.lenni0451.rivet.component.container.Container;
+import net.lenni0451.rivet.input.mouse.MouseButton;
+import net.lenni0451.rivet.input.mouse.MouseButtonEvent;
+import net.lenni0451.rivet.input.mouse.MouseMoveEvent;
 import net.lenni0451.rivet.layout.absolute.AbsoluteLayout;
 import net.lenni0451.rivet.layout.absolute.AbsoluteOptions;
 import net.lenni0451.rivet.math.Point;
@@ -21,6 +26,10 @@ import java.util.Set;
 @Accessors(fluent = true)
 public class Canvas extends ScrollByDragContainer {
     private final Container container;
+
+    @Getter
+    @Setter
+    private Component draggingObject;
 
     public Canvas() {
         super(container = new Container(AbsoluteLayout.INSTANCE));
@@ -75,6 +84,34 @@ public class Canvas extends ScrollByDragContainer {
         ((PinComponent.InputPinResult<?>)input.result()).clear();
 
         output.connectedPins().put(input.id(), new Pair<>(input, input == pinA ? nodeA : nodeB));
+    }
+
+    @Override
+    protected boolean onMouseMoveInternal(MouseMoveEvent event, Size size) {
+        if (prevX == event.x() && prevY == event.y()) {
+            return super.onMouseMoveInternal(event, size);
+        }
+
+        if (!event.isHeld(MouseButton.LEFT) || draggingObject == null) {
+            return super.onMouseMoveInternal(event, size);
+        }
+
+        final Rectangle bounds = draggingObject.relativeBounds();
+        draggingObject.layoutOptions(AbsoluteOptions.EMPTY.at(bounds.x() + (event.x() - prevX), bounds.y() + (event.y() - prevY)));
+        draggingObject.invalidateLayout();
+
+        prevX = event.x();
+        prevY = event.y();
+        return true;
+    }
+
+    @Override
+    protected boolean onMouseUpInternal(MouseButtonEvent event, Size size) {
+        if (event.heldButtons().contains(MouseButton.LEFT)) {
+            draggingObject = null;
+        }
+
+        return super.onMouseUpInternal(event, size);
     }
 
     @Override

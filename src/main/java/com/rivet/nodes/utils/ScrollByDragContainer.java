@@ -86,8 +86,8 @@ public class ScrollByDragContainer extends ParentContainer {
         this.childSize = childSize;
     }
 
-    private boolean mouseDown;
-    private float prevX = Float.MAX_VALUE, prevY = Float.MAX_VALUE;
+    protected boolean mouseDown;
+    protected float prevX = Float.MAX_VALUE, prevY = Float.MAX_VALUE;
     @Override
     protected boolean onMouseMoveInternal(MouseMoveEvent event, Size size) {
         // This will get called again when scrolling, so prevent overflowing.
