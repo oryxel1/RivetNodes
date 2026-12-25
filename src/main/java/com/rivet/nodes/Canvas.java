@@ -2,7 +2,7 @@ package com.rivet.nodes;
 
 import com.rivet.nodes.component.NodeComponent;
 import com.rivet.nodes.component.PinComponent;
-import com.rivet.nodes.utils.Pair;
+import com.rivet.nodes.utils.Cables;
 import com.rivet.nodes.utils.ScrollByDragContainer;
 import lombok.Getter;
 import lombok.Setter;
@@ -20,7 +20,9 @@ import net.lenni0451.rivet.math.Point;
 import net.lenni0451.rivet.math.Rectangle;
 import net.lenni0451.rivet.math.Size;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Accessors(fluent = true)
@@ -56,6 +58,9 @@ public class Canvas extends ScrollByDragContainer {
 
         pinA.connectedPins().remove(idB);
         pinB.connectedPins().remove(idA);
+
+        pinA.cables(null);
+        pinB.cables(null);
     }
 
     public void connect(NodeComponent nodeA, NodeComponent nodeB, int idA, int idB) {
@@ -90,6 +95,14 @@ public class Canvas extends ScrollByDragContainer {
         ((PinComponent.InputPinResult<?>)input.result()).clear();
 
         output.connectedPins().put(input.id(), input);
+
+        Cables cables = new Cables();
+        input.cables(cables);
+    }
+
+    @Override
+    protected boolean onMouseDownInternal(MouseButtonEvent event, Size size) {
+        return super.onMouseDownInternal(event, size);
     }
 
     @Override
@@ -109,7 +122,7 @@ public class Canvas extends ScrollByDragContainer {
 
         final Rectangle bounds = draggingObject.relativeBounds();
         draggingObject.layoutOptions(AbsoluteOptions.EMPTY.at(bounds.x() + (event.x() - prevX), bounds.y() + (event.y() - prevY)));
-        draggingObject.invalidateLayoutTree();
+        draggingObject.invalidateLayout();
 
         prevX = event.x();
         prevY = event.y();
@@ -119,6 +132,10 @@ public class Canvas extends ScrollByDragContainer {
     @Override
     protected boolean onMouseUpInternal(MouseButtonEvent event, Size size) {
         if (event.heldButtons().contains(MouseButton.LEFT)) {
+            if (draggingObject != null) {
+                draggingObject.invalidateLayout();
+            }
+
             draggingObject = null;
             draggingPin = null;
         }
@@ -162,7 +179,7 @@ public class Canvas extends ScrollByDragContainer {
                 }
 
                 for (PinComponent<?> other : pin.connectedPins().values()) {
-                    int id = (pin.id() + "-" + other.id()).hashCode();
+                    int id = (pin.id() + "_" + pin.node().name() + "-" + other.id() + "_" + other.node().name()).hashCode();
                     if (!drawnPins.add(id)) {
                         continue;
                     }
@@ -170,10 +187,23 @@ public class Canvas extends ScrollByDragContainer {
                     Rectangle pinBounds = pin.absoluteBounds().add(-absoluteBounds.x(), -absoluteBounds.y());
                     Rectangle otherPinBounds = other.absoluteBounds().add(-absoluteBounds.x(), -absoluteBounds.y());
 
-                    renderer.polyLine(new Point[]{
-                            new Point(pinBounds.x() + (pin.size() / 2f), pinBounds.y()  + (pin.size() / 2f)),
-                            new Point(otherPinBounds.x() + (other.size() / 2f), otherPinBounds.y() + (other.size() / 2f))
-                    }, 2, Color.WHITE);
+                    Point pointA = new Point(pinBounds.x() + (pin.size() / 2f), pinBounds.y()  + (pin.size() / 2f));
+                    Point pointB = new Point(otherPinBounds.x() + (other.size() / 2f), otherPinBounds.y() + (other.size() / 2f));
+
+                    List<Point> points = new ArrayList<>();
+                    PinComponent<?> input;
+                    if (other.result() instanceof PinComponent.InputPinResult<?>) {
+                        input = other;
+                    } else {
+                        input = pin;
+                    }
+                    for (Cables.Pos2 pos2 : input.cables().points()) {
+                        points.add(input == other ? new Point(pointB.x() + pos2.x, pointB.y() + pos2.y) : new Point(pointA.x() + pos2.x, pointA.y() + pos2.y));
+                    }
+                    points.add(pointA);
+                    points.add(pointB);
+
+                    renderer.polyLine(points.toArray(new Point[0]), 2.5f, Color.WHITE);
                 }
             }
         }
@@ -184,11 +214,7 @@ public class Canvas extends ScrollByDragContainer {
             renderer.polyLine(new Point[]{
                     new Point(pinBounds.x() + (draggingPin.size() / 2f), pinBounds.y()  + (draggingPin.size() / 2f)),
                     new Point(prevX, prevY)
-            }, 2, Color.WHITE);
+            }, 2.5f, Color.WHITE);
         }
-    }
-
-    private void renderPinLine(PinComponent<?> pin, float x) {
-
     }
 }

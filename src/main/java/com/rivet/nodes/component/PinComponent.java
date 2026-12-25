@@ -1,5 +1,6 @@
 package com.rivet.nodes.component;
 
+import com.rivet.nodes.utils.Cables;
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +35,7 @@ public class PinComponent<T> extends Component {
 
     // 1 pin can connect to multiple pins, however this won't apply to input pin.
     private Int2ObjectArrayMap<PinComponent<?>> connectedPins = new Int2ObjectArrayMap<>();
+    private Cables cables;
 
     private final Result<T> result;
 
