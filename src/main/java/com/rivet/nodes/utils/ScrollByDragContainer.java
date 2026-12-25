@@ -49,14 +49,7 @@ public class ScrollByDragContainer extends ParentContainer {
     @Override
     protected void renderInternal(final Renderer renderer, final Size size, final Rectangle visibleArea) {
         float scrollX = this.scrollX.get(), scrollY = this.scrollY.get();
-        renderer.scissor(0, 0, size.width(), size.height(), () -> renderer.translate(-scrollX, -scrollY, () -> {
-            Rectangle childVisibleArea = visibleArea.intersection(new Rectangle(0, 0, size.width(), size.height()));
-            this.child.render(
-                    renderer,
-                    this.childSize,
-                    net.lenni0451.rivet.utils.MathUtils.relativizeVisibleArea(childVisibleArea, -scrollX, -scrollY, this.childSize)
-            );
-        }));
+        renderer.translate(-scrollX, -scrollY, () -> this.child.render(renderer, this.childSize, visibleArea.add(scrollX, scrollY)));
     }
 
     @Override
