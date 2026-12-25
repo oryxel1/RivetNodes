@@ -11,6 +11,8 @@ import net.lenni0451.commons.color.Color;
 import net.lenni0451.rivet.backend.render.Renderer;
 import net.lenni0451.rivet.component.Component;
 import net.lenni0451.rivet.component.container.Container;
+import net.lenni0451.rivet.input.keyboard.Key;
+import net.lenni0451.rivet.input.keyboard.KeyEvent;
 import net.lenni0451.rivet.input.mouse.MouseButton;
 import net.lenni0451.rivet.input.mouse.MouseButtonEvent;
 import net.lenni0451.rivet.input.mouse.MouseMoveEvent;
@@ -20,10 +22,7 @@ import net.lenni0451.rivet.math.Point;
 import net.lenni0451.rivet.math.Rectangle;
 import net.lenni0451.rivet.math.Size;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Accessors(fluent = true)
 public class Canvas extends ScrollByDragContainer {
@@ -100,9 +99,28 @@ public class Canvas extends ScrollByDragContainer {
         input.cables(cables);
     }
 
+    private long last = 0;
     @Override
     protected boolean onMouseDownInternal(MouseButtonEvent event, Size size) {
+        if (hoveredConnection != null && event.heldButtons().contains(MouseButton.LEFT)) {
+            if (System.currentTimeMillis() - last > 1000L) {
+                last = System.currentTimeMillis();
+            } else if (System.currentTimeMillis() - last > 0 && System.currentTimeMillis() - last < 1000l) {
+                hoveredConnection.points().add(new Cables.Pos2(event.x() + scrollX().get(), event.y() + scrollY().get()));
+                last = 0;
+            }
+        }
+
         return super.onMouseDownInternal(event, size);
+    }
+
+    @Override
+    protected boolean onKeyUpInternal(KeyEvent event) {
+        if (event.key() == Key.DELETE && hoveredPoint != null && hoveredConnection != null) {
+            hoveredConnection.points().remove(hoveredPoint);
+        }
+
+        return super.onKeyUpInternal(event);
     }
 
     @Override
@@ -114,6 +132,15 @@ public class Canvas extends ScrollByDragContainer {
         if (draggingPin != null) {
             skipScroll = true;
             return super.onMouseMoveInternal(event, size);
+        }
+
+        if (draggingObject == null && hoveredPoint != null && event.isHeld(MouseButton.LEFT)) {
+            hoveredPoint.x += (event.x() - prevX);
+            hoveredPoint.y += (event.y() - prevY);
+
+            prevX = event.x();
+            prevY = event.y();
+            return true;
         }
 
         if (!event.isHeld(MouseButton.LEFT) || draggingObject == null) {
@@ -145,6 +172,9 @@ public class Canvas extends ScrollByDragContainer {
         return true;
     }
 
+    private Cables hoveredConnection;
+    private Cables.Pos2 hoveredPoint;
+
     @Override
     protected void renderInternal(Renderer renderer, Size size, Rectangle visibleArea) {
         renderer.fillRect(0, 0, size.width(), size.height(), Color.fromRGB(54, 54, 64));
@@ -168,6 +198,8 @@ public class Canvas extends ScrollByDragContainer {
 
         Rectangle absoluteBounds = this.absoluteBounds();
         Set<Integer> drawnPins = new HashSet<>();
+        hoveredConnection = null;
+        hoveredPoint = null;
         for (Component component : container.children()) {
             if (!(component instanceof NodeComponent node)) {
                 continue;
@@ -179,7 +211,7 @@ public class Canvas extends ScrollByDragContainer {
                 }
 
                 for (PinComponent<?> other : pin.connectedPins().values()) {
-                    int id = (pin.id() + "_" + pin.node().name() + "-" + other.id() + "_" + other.node().name()).hashCode();
+                    int id = toId(pin, other);
                     if (!drawnPins.add(id)) {
                         continue;
                     }
@@ -197,13 +229,32 @@ public class Canvas extends ScrollByDragContainer {
                     } else {
                         input = pin;
                     }
-                    for (Cables.Pos2 pos2 : input.cables().points()) {
-                        points.add(input == other ? new Point(pointB.x() + pos2.x, pointB.y() + pos2.y) : new Point(pointA.x() + pos2.x, pointA.y() + pos2.y));
-                    }
                     points.add(pointA);
+                    for (Cables.Pos2 pos2 : input.cables().points()) {
+                        points.add(new Point(pos2.x - scrollX().get(), pos2.y - scrollY().get()));
+                    }
+//                    points.sort(Comparator.comparingDouble(p -> (pointA.x() - p.x()) * (pointA.x() - p.x()) + (pointA.y() - p.y()) * (pointA.y() - p.y())));
                     points.add(pointB);
 
-                    renderer.polyLine(points.toArray(new Point[0]), 2.5f, Color.WHITE);
+                    for (Cables.Pos2 pos2 : input.cables().points()) {
+                        if (Math.abs(prevX - pos2.x + scrollX().get()) < 5 && Math.abs(prevY - pos2.y + scrollY().get()) < 5) {
+                            hoveredPoint = pos2;
+                        }
+
+                        renderer.fillCircle(pos2.x - scrollX().get(), pos2.y - scrollY().get(), 8, Color.WHITE);
+                    }
+
+                    if (isMouseOverLine(prevX, prevY, points)) {
+                        hoveredConnection = input.cables();
+                        if (hoveredPoint == null) {
+                            renderer.polyLine(points.toArray(new Point[0]), 8, Color.fromRGB(255, 205, 205));
+                        }
+                    }
+                    renderer.polyLine(points.toArray(new Point[0]), 5, Color.WHITE);
+
+                    if (hoveredPoint != null) {
+                        renderer.outlineCircle(hoveredPoint.x - scrollX().get(), hoveredPoint.y - scrollY().get(), 8, 2, Color.GREEN);
+                    }
                 }
             }
         }
@@ -214,7 +265,42 @@ public class Canvas extends ScrollByDragContainer {
             renderer.polyLine(new Point[]{
                     new Point(pinBounds.x() + (draggingPin.size() / 2f), pinBounds.y()  + (draggingPin.size() / 2f)),
                     new Point(prevX, prevY)
-            }, 2.5f, Color.WHITE);
+            }, 5, Color.WHITE);
+        }
+    }
+
+    private boolean isMouseOverLine(float x, float y, List<Point> points) {
+        Point prevPoint = null;
+        for (Point point : points) {
+            if (prevPoint == null) {
+                prevPoint = point;
+                continue;
+            }
+
+            if (isMouseOverSegment(x, y, point, prevPoint)) {
+                return true;
+            }
+
+            prevPoint = point;
+        }
+
+        return false;
+    }
+
+    // https://en.wikipedia.org/wiki/Distance_from_a_point_to_a_line
+    private boolean isMouseOverSegment(float x, float y, Point pointA, Point pointB) {
+        float upper = ((pointB.y() - pointA.y()) * x) - ((pointB.x() - pointA.x()) * y) + (pointB.x() * pointA.y()) - (pointB.y() * pointA.x());
+        float yDist = pointB.y() - pointA.y(), xDist = pointB.x() - pointA.x();
+        float below = (float) Math.sqrt((yDist * yDist) + (xDist * xDist));
+
+        return (Math.abs(upper) / below) < 5;
+    }
+
+    private int toId(PinComponent<?> pinA, PinComponent<?> pinB) {
+        if (pinA.result() instanceof PinComponent.InputPinResult<?>) {
+            return (pinA.id() + "_" + pinA.node().name() + "-" + pinB.id() + "_" + pinB.node().name()).hashCode();
+        } else {
+            return (pinB.id() + "_" + pinB.node().name() + "-" + pinA.id() + "_" + pinA.node().name()).hashCode();
         }
     }
 }

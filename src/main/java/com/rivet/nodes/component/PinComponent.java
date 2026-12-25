@@ -39,10 +39,10 @@ public class PinComponent<T> extends Component {
 
     private final Result<T> result;
 
-    private Color pinColor = Color.fromRGB(240, 60, 93);
+    private Color pinColor = Color.WHITE;
     private Color innnerPinColor = Color.fromRGB(66, 59, 60);
 
-    private Shape shape = Shape.Rectangle;
+    private Shape shape = Shape.Circle;
     private float size = 15f;
     private float lineWidth = 1f;
 
